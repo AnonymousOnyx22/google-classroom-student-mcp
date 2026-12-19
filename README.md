@@ -6,6 +6,8 @@
 [![Glama](https://img.shields.io/badge/Glama-Google%20Classroom%20MCP-blue.svg)](https://glama.ai/mcp/servers/AnonymousOnyx22/google-classroom-student-mcp)
 [![mcp.so](https://img.shields.io/badge/mcp.so-Google%20Classroom%20MCP-blue.svg)](https://mcp.so/servers/google-classroom-student-mcp)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-anonymousonyx22-google-classroom-student-mcp-79c69929/badge.svg)](https://www.tensorblock.co/mcp/servers/github-anonymousonyx22-google-classroom-student-mcp-79c69929)
+
 Ask your AI what's actually left to do in Google Classroom.
 
 ```bash
