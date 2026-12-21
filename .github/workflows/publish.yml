@@ -1,0 +1,90 @@
+name: publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Check versions match
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          server="$(node -p "require('./server.json').version")"
+          pkg="$(node -p "require('./server.json').packages[0].version")"
+          if [ "$server" != "$version" ] || [ "$pkg" != "$version" ]; then
+            echo "::error::server.json ($server / $pkg) does not match package.json ($version)"
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = "release" ] && [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - name: Skip if this version is already on npm
+        id: check
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "google-classroom-student-mcp@$version" version >/dev/null 2>&1; then
+            echo "google-classroom-student-mcp@$version is already published, skipping"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.skip != 'true'
+        run: npm install -g npm@latest
+      - if: steps.check.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.check.outputs.skip != 'true'
+        name: npm publish
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if ! npm publish --provenance --access public 2>&1 | tee publish.log; then
+            if grep -q "E409" publish.log && npm view "google-classroom-student-mcp@$version" version >/dev/null 2>&1; then
+              echo "google-classroom-student-mcp@$version is already published on npm, continuing to MCP Registry."
+              exit 0
+            fi
+            exit 1
+          fi
+
+  mcp-registry:
+    needs: npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the npm version to be visible
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for i in $(seq 1 30); do
+            if npm view "google-classroom-student-mcp@$version" version >/dev/null 2>&1; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::google-classroom-student-mcp@$version never appeared on npm"
+          exit 1
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+      - name: Authenticate to MCP Registry
+        run: ./mcp-publisher login github-oidc
+      - name: Publish server to MCP Registry
+        shell: bash
+        run: |
+          if ! ./mcp-publisher publish 2>&1 | tee registry.log; then
+            if grep -q "duplicate version" registry.log; then
+              echo "This version is already in the MCP Registry."
+              exit 0
+            fi
+            exit 1
+          fi
