@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.12
+
+- Expand npm search keywords for Claude, ChatGPT, Cursor, and Windsurf.
+- Link canonical homepage and Free Student MCP Suite docs at brightspacemcp.com.
+
 ## 0.1.11
 
 - Update dependencies, including the MCP SDK (1.32.3), TypeScript 7.1 and Vitest 5.1.
