@@ -20,6 +20,8 @@ This is the Google Classroom MCP server: a free, open source [MCP](https://model
 
 Free forever. No sign up and no subscription. Your login details only ever go to Google.
 
+> This MCP server is 100% free and open source. Browse all 14 free student tools at [brightspacemcp.com/more-mcps](https://brightspacemcp.com/more-mcps), or get 24/7 phone alerts & live calendar sync with the optional [$9 CAD Semester Pass](https://brightspacemcp.com/pro/).
+
 ## Try it now
 
 Ask these right after setup:
